@@ -1,0 +1,176 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Private student profile, study preferences, and UI configuration. PII isolated to owner only.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "email": { "type": "string", "maxLength": 200 },
+        "displayName": { "type": "string", "maxLength": 80 },
+        "group": { "type": "string", "enum": ["science", "humanities", "business"] },
+        "religionSubject": { "type": "string", "maxLength": 80 },
+        "examDate": { "type": "string", "maxLength": 40 },
+        "dailyGoalMinutes": { "type": "number" },
+        "schoolStart": { "type": "string", "maxLength": 10 },
+        "schoolEnd": { "type": "string", "maxLength": 10 },
+        "sleepStart": { "type": "string", "maxLength": 10 },
+        "sleepEnd": { "type": "string", "maxLength": 10 },
+        "tuitionHoursPerDay": { "type": "number" },
+        "weakSubjects": { "type": "array" },
+        "language": { "type": "string", "enum": ["bn", "en"] },
+        "theme": { "type": "string", "enum": ["light", "dark"] },
+        "examPrepMode": { "type": "boolean" },
+        "showOnLeaderboard": { "type": "boolean" },
+        "bonusXp": { "type": "number" },
+        "focusMinutes": { "type": "number" },
+        "shortBreakMinutes": { "type": "number" },
+        "longBreakMinutes": { "type": "number" },
+        "updatedAt": { "type": "string", "format": "date-time" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "displayName", "group", "examDate", "dailyGoalMinutes", "language", "theme"]
+    },
+    "Subject": {
+      "title": "Subject",
+      "description": "An SSC academic subject belonging to the authenticated student.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "nameEn": { "type": "string", "maxLength": 100 },
+        "nameBn": { "type": "string", "maxLength": 100 },
+        "color": { "type": "string", "maxLength": 30 },
+        "group": { "type": "string", "enum": ["compulsory", "science", "humanities", "business", "religion", "optional"] },
+        "code": { "type": "string", "maxLength": 20 },
+        "targetMinutesPerWeek": { "type": "number" },
+        "notes": { "type": "string", "maxLength": 2000 },
+        "isWeak": { "type": "boolean" },
+        "isActive": { "type": "boolean" }
+      },
+      "required": ["ownerId", "nameEn", "nameBn", "color", "isActive"]
+    },
+    "Chapter": {
+      "title": "Chapter",
+      "description": "A chapter within an SSC subject with difficulty, revision status, topics, and study time.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "subjectId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "title": { "type": "string", "maxLength": 160 },
+        "difficulty": { "type": "string", "enum": ["easy", "medium", "hard"] },
+        "status": { "type": "string", "enum": ["not_started", "in_progress", "needs_revision", "mastered"] },
+        "studyMinutes": { "type": "number" },
+        "notes": { "type": "string", "maxLength": 3000 },
+        "topics": { "type": "array" },
+        "lastReviewed": { "type": "string", "maxLength": 30 }
+      },
+      "required": ["ownerId", "subjectId", "title", "difficulty", "status", "studyMinutes"]
+    },
+    "Task": {
+      "title": "Task",
+      "description": "A daily study task or homework assignment.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "title": { "type": "string", "maxLength": 200 },
+        "subjectId": { "type": "string", "maxLength": 128 },
+        "deadline": { "type": "string", "maxLength": 30 },
+        "priority": { "type": "string", "enum": ["low", "medium", "high", "urgent"] },
+        "recurrence": { "type": "string", "enum": ["none", "daily", "weekly"] },
+        "completed": { "type": "boolean" },
+        "completedAt": { "type": "string", "maxLength": 40 },
+        "notes": { "type": "string", "maxLength": 1000 }
+      },
+      "required": ["ownerId", "title", "deadline", "priority", "recurrence", "completed"]
+    },
+    "RoutineSlot": {
+      "title": "RoutineSlot",
+      "description": "A weekly study routine block.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "dayIndex": { "type": "number" },
+        "startTime": { "type": "string", "maxLength": 10 },
+        "durationMinutes": { "type": "number" },
+        "title": { "type": "string", "maxLength": 120 },
+        "subjectId": { "type": "string", "maxLength": 128 },
+        "category": { "type": "string", "enum": ["study", "school", "tuition", "revision", "break"] }
+      },
+      "required": ["ownerId", "dayIndex", "startTime", "durationMinutes", "title", "category"]
+    },
+    "StudySession": {
+      "title": "StudySession",
+      "description": "A completed focus/Pomodoro/stopwatch study session.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "subjectId": { "type": "string", "maxLength": 128 },
+        "durationMinutes": { "type": "number" },
+        "mode": { "type": "string", "enum": ["pomodoro", "stopwatch"] },
+        "dateStr": { "type": "string", "maxLength": 20 },
+        "completedAt": { "type": "string", "maxLength": 40 }
+      },
+      "required": ["ownerId", "durationMinutes", "mode", "dateStr", "completedAt"]
+    },
+    "ExamRecord": {
+      "title": "ExamRecord",
+      "description": "Upcoming exam or recorded exam score for SSC GPA tracking.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "title": { "type": "string", "maxLength": 140 },
+        "subjectId": { "type": "string", "maxLength": 128 },
+        "dateStr": { "type": "string", "maxLength": 20 },
+        "type": { "type": "string", "enum": ["model_test", "pre_test", "half_yearly", "class_test", "board_practice"] },
+        "obtainedMarks": { "type": "number" },
+        "totalMarks": { "type": "number" },
+        "isUpcoming": { "type": "boolean" },
+        "notes": { "type": "string", "maxLength": 1000 }
+      },
+      "required": ["ownerId", "title", "subjectId", "dateStr", "type", "totalMarks", "isUpcoming"]
+    },
+    "StudyNote": {
+      "title": "StudyNote",
+      "description": "Personal note, formula notebook entry, or bookmarked important question.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "kind": { "type": "string", "enum": ["note", "formula", "question"] },
+        "subjectId": { "type": "string", "maxLength": 128 },
+        "title": { "type": "string", "maxLength": 160 },
+        "content": { "type": "string", "maxLength": 5000 },
+        "bookmarked": { "type": "boolean" },
+        "updatedAt": { "type": "string", "maxLength": 40 }
+      },
+      "required": ["ownerId", "kind", "title", "content", "bookmarked"]
+    },
+    "LeaderboardEntry": {
+      "title": "LeaderboardEntry",
+      "description": "Public opt-in student leaderboard record containing zero PII.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "displayName": { "type": "string", "maxLength": 60 },
+        "group": { "type": "string", "enum": ["science", "humanities", "business"] },
+        "xp": { "type": "number" },
+        "level": { "type": "number" },
+        "streak": { "type": "number" },
+        "weeklyMinutes": { "type": "number" },
+        "isPublic": { "type": "boolean" },
+        "updatedAt": { "type": "string", "maxLength": 40 }
+      },
+      "required": ["ownerId", "displayName", "group", "xp", "level", "streak", "weeklyMinutes", "isPublic"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": { "schema": { "$ref": "#/entities/UserProfile" }, "description": "Private user profile and settings." },
+    "/users/{userId}/subjects/{subjectId}": { "schema": { "$ref": "#/entities/Subject" }, "description": "Student SSC subjects." },
+    "/users/{userId}/chapters/{chapterId}": { "schema": { "$ref": "#/entities/Chapter" }, "description": "Chapters and topics per subject." },
+    "/users/{userId}/tasks/{taskId}": { "schema": { "$ref": "#/entities/Task" }, "description": "Daily tasks and homework." },
+    "/users/{userId}/routine/{slotId}": { "schema": { "$ref": "#/entities/RoutineSlot" }, "description": "Weekly drag-and-drop routine blocks." },
+    "/users/{userId}/sessions/{sessionId}": { "schema": { "$ref": "#/entities/StudySession" }, "description": "Completed study sessions." },
+    "/users/{userId}/exams/{examId}": { "schema": { "$ref": "#/entities/ExamRecord" }, "description": "Upcoming exams and test results." },
+    "/users/{userId}/notes/{noteId}": { "schema": { "$ref": "#/entities/StudyNote" }, "description": "Study notes, formulas, and question bookmarks." },
+    "/leaderboard/{userId}": { "schema": { "$ref": "#/entities/LeaderboardEntry" }, "description": "Opt-in public leaderboard entries without PII." }
+  }
+}

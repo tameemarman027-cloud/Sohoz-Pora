@@ -1,0 +1,60 @@
+@import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme {
+  --font-sans: "Plus Jakarta Sans", "Hind Siliguri", ui-sans-serif, system-ui, sans-serif;
+  --font-bn: "Hind Siliguri", "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+}
+
+:root {
+  color-scheme: light;
+}
+
+.dark {
+  color-scheme: dark;
+}
+
+html,
+body {
+  font-family: var(--font-sans);
+  overflow-x: hidden;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Smooth custom scrollbars */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: rgba(100, 116, 139, 0.28);
+  border-radius: 9999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(100, 116, 139, 0.45);
+}
+
+/* Subtle colorful mesh backdrops used intentionally inside hero banner fallback / timer glow */
+.hero-mesh {
+  background-image:
+    radial-gradient(at 8% 15%, rgba(20, 184, 166, 0.16) 0px, transparent 52%),
+    radial-gradient(at 88% 12%, rgba(37, 99, 235, 0.16) 0px, transparent 52%),
+    radial-gradient(at 55% 92%, rgba(245, 158, 11, 0.14) 0px, transparent 50%);
+}
+
+.dark .hero-mesh {
+  background-image:
+    radial-gradient(at 8% 15%, rgba(20, 184, 166, 0.22) 0px, transparent 52%),
+    radial-gradient(at 88% 12%, rgba(59, 130, 246, 0.22) 0px, transparent 52%),
+    radial-gradient(at 55% 92%, rgba(245, 158, 11, 0.16) 0px, transparent 50%);
+}

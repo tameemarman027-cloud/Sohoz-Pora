@@ -1,0 +1,296 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global safety net: default deny everything
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Core primitives
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function isOptString(data, field, maxLen) {
+      return !(field in data) || (data[field] is string && data[field].size() <= maxLen);
+    }
+
+    function isOptNumber(data, field, minVal, maxVal) {
+      return !(field in data) || ((data[field] is int || data[field] is float) && data[field] >= minVal && data[field] <= maxVal);
+    }
+
+    function isOptBool(data, field) {
+      return !(field in data) || (data[field] is bool);
+    }
+
+    // Entity validation blueprints
+    function isValidUserProfile(data, userId) {
+      return data.keys().hasAll(['ownerId', 'displayName', 'group', 'examDate', 'dailyGoalMinutes', 'language', 'theme'])
+        && data.keys().hasOnly([
+          'ownerId', 'email', 'displayName', 'group', 'religionSubject', 'examDate',
+          'dailyGoalMinutes', 'schoolStart', 'schoolEnd', 'sleepStart', 'sleepEnd',
+          'tuitionHoursPerDay', 'weakSubjects', 'language', 'theme', 'examPrepMode',
+          'showOnLeaderboard', 'bonusXp', 'focusMinutes', 'shortBreakMinutes',
+          'longBreakMinutes', 'updatedAt', 'createdAt'
+        ])
+        && data.ownerId == userId
+        && data.ownerId == request.auth.uid
+        && data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 80
+        && data.group in ['science', 'humanities', 'business']
+        && data.examDate is string && data.examDate.size() >= 4 && data.examDate.size() <= 40
+        && (data.dailyGoalMinutes is int || data.dailyGoalMinutes is float)
+        && data.dailyGoalMinutes >= 15 && data.dailyGoalMinutes <= 960
+        && data.language in ['bn', 'en']
+        && data.theme in ['light', 'dark']
+        && isOptString(data, 'email', 200)
+        && isOptString(data, 'religionSubject', 80)
+        && isOptString(data, 'schoolStart', 10)
+        && isOptString(data, 'schoolEnd', 10)
+        && isOptString(data, 'sleepStart', 10)
+        && isOptString(data, 'sleepEnd', 10)
+        && isOptNumber(data, 'tuitionHoursPerDay', 0, 12)
+        && (!( 'weakSubjects' in data ) || (data.weakSubjects is list && data.weakSubjects.size() <= 6 && (data.weakSubjects.size() == 0 || data.weakSubjects[0] is string)))
+        && isOptBool(data, 'examPrepMode')
+        && isOptBool(data, 'showOnLeaderboard')
+        && isOptNumber(data, 'bonusXp', 0, 1000000)
+        && isOptNumber(data, 'focusMinutes', 5, 180)
+        && isOptNumber(data, 'shortBreakMinutes', 1, 60)
+        && isOptNumber(data, 'longBreakMinutes', 5, 90)
+        && isOptString(data, 'updatedAt', 40)
+        && isOptString(data, 'createdAt', 40);
+    }
+
+    function isValidSubject(data, userId) {
+      return data.keys().hasAll(['ownerId', 'nameEn', 'nameBn', 'color', 'isActive'])
+        && data.keys().hasOnly([
+          'ownerId', 'nameEn', 'nameBn', 'color', 'group', 'code',
+          'targetMinutesPerWeek', 'notes', 'isWeak', 'isActive'
+        ])
+        && data.ownerId == userId
+        && data.ownerId == request.auth.uid
+        && data.nameEn is string && data.nameEn.size() >= 1 && data.nameEn.size() <= 100
+        && data.nameBn is string && data.nameBn.size() >= 1 && data.nameBn.size() <= 100
+        && data.color is string && data.color.size() >= 1 && data.color.size() <= 30
+        && data.isActive is bool
+        && (!( 'group' in data ) || data.group in ['compulsory', 'science', 'humanities', 'business', 'religion', 'optional'])
+        && isOptString(data, 'code', 20)
+        && isOptNumber(data, 'targetMinutesPerWeek', 0, 6000)
+        && isOptString(data, 'notes', 2000)
+        && isOptBool(data, 'isWeak');
+    }
+
+    function isValidChapter(data, userId) {
+      return data.keys().hasAll(['ownerId', 'subjectId', 'title', 'difficulty', 'status', 'studyMinutes'])
+        && data.keys().hasOnly([
+          'ownerId', 'subjectId', 'title', 'difficulty', 'status',
+          'studyMinutes', 'notes', 'topics', 'lastReviewed'
+        ])
+        && data.ownerId == userId
+        && data.ownerId == request.auth.uid
+        && data.subjectId is string && isValidId(data.subjectId)
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 160
+        && data.difficulty in ['easy', 'medium', 'hard']
+        && data.status in ['not_started', 'in_progress', 'needs_revision', 'mastered']
+        && (data.studyMinutes is int || data.studyMinutes is float) && data.studyMinutes >= 0 && data.studyMinutes <= 50000
+        && isOptString(data, 'notes', 3000)
+        && isOptString(data, 'lastReviewed', 30)
+        && (!( 'topics' in data ) || (data.topics is list && data.topics.size() <= 50 && (data.topics.size() == 0 || data.topics[0] is map)));
+    }
+
+    function isValidTask(data, userId) {
+      return data.keys().hasAll(['ownerId', 'title', 'deadline', 'priority', 'recurrence', 'completed'])
+        && data.keys().hasOnly([
+          'ownerId', 'title', 'subjectId', 'deadline', 'priority',
+          'recurrence', 'completed', 'completedAt', 'notes'
+        ])
+        && data.ownerId == userId
+        && data.ownerId == request.auth.uid
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 200
+        && data.deadline is string && data.deadline.size() >= 4 && data.deadline.size() <= 30
+        && data.priority in ['low', 'medium', 'high', 'urgent']
+        && data.recurrence in ['none', 'daily', 'weekly']
+        && data.completed is bool
+        && isOptString(data, 'subjectId', 128)
+        && isOptString(data, 'completedAt', 40)
+        && isOptString(data, 'notes', 1000);
+    }
+
+    function isValidRoutineSlot(data, userId) {
+      return data.keys().hasAll(['ownerId', 'dayIndex', 'startTime', 'durationMinutes', 'title', 'category'])
+        && data.keys().hasOnly([
+          'ownerId', 'dayIndex', 'startTime', 'durationMinutes', 'title', 'subjectId', 'category'
+        ])
+        && data.ownerId == userId
+        && data.ownerId == request.auth.uid
+        && data.dayIndex is int && data.dayIndex >= 0 && data.dayIndex <= 6
+        && data.startTime is string && data.startTime.size() >= 4 && data.startTime.size() <= 10
+        && (data.durationMinutes is int || data.durationMinutes is float) && data.durationMinutes >= 10 && data.durationMinutes <= 600
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 120
+        && data.category in ['study', 'school', 'tuition', 'revision', 'break']
+        && isOptString(data, 'subjectId', 128);
+    }
+
+    function isValidStudySession(data, userId) {
+      return data.keys().hasAll(['ownerId', 'durationMinutes', 'mode', 'dateStr', 'completedAt'])
+        && data.keys().hasOnly([
+          'ownerId', 'subjectId', 'durationMinutes', 'mode', 'dateStr', 'completedAt'
+        ])
+        && data.ownerId == userId
+        && data.ownerId == request.auth.uid
+        && (data.durationMinutes is int || data.durationMinutes is float) && data.durationMinutes >= 1 && data.durationMinutes <= 600
+        && data.mode in ['pomodoro', 'stopwatch']
+        && data.dateStr is string && data.dateStr.size() >= 8 && data.dateStr.size() <= 20
+        && data.completedAt is string && data.completedAt.size() >= 8 && data.completedAt.size() <= 40
+        && isOptString(data, 'subjectId', 128);
+    }
+
+    function isValidExamRecord(data, userId) {
+      return data.keys().hasAll(['ownerId', 'title', 'subjectId', 'dateStr', 'type', 'totalMarks', 'isUpcoming'])
+        && data.keys().hasOnly([
+          'ownerId', 'title', 'subjectId', 'dateStr', 'type',
+          'obtainedMarks', 'totalMarks', 'isUpcoming', 'notes'
+        ])
+        && data.ownerId == userId
+        && data.ownerId == request.auth.uid
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 140
+        && data.subjectId is string && data.subjectId.size() <= 128
+        && data.dateStr is string && data.dateStr.size() >= 8 && data.dateStr.size() <= 20
+        && data.type in ['model_test', 'pre_test', 'half_yearly', 'class_test', 'board_practice']
+        && (data.totalMarks is int || data.totalMarks is float) && data.totalMarks >= 1 && data.totalMarks <= 1000
+        && data.isUpcoming is bool
+        && isOptNumber(data, 'obtainedMarks', 0, 1000)
+        && isOptString(data, 'notes', 1000);
+    }
+
+    function isValidStudyNote(data, userId) {
+      return data.keys().hasAll(['ownerId', 'kind', 'title', 'content', 'bookmarked'])
+        && data.keys().hasOnly([
+          'ownerId', 'kind', 'subjectId', 'title', 'content', 'bookmarked', 'updatedAt'
+        ])
+        && data.ownerId == userId
+        && data.ownerId == request.auth.uid
+        && data.kind in ['note', 'formula', 'question']
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 160
+        && data.content is string && data.content.size() <= 5000
+        && data.bookmarked is bool
+        && isOptString(data, 'subjectId', 128)
+        && isOptString(data, 'updatedAt', 40);
+    }
+
+    function isValidLeaderboardEntry(data, userId) {
+      return data.keys().hasAll(['ownerId', 'displayName', 'group', 'xp', 'level', 'streak', 'weeklyMinutes', 'isPublic'])
+        && data.keys().hasOnly([
+          'ownerId', 'displayName', 'group', 'xp', 'level', 'streak', 'weeklyMinutes', 'isPublic', 'updatedAt'
+        ])
+        && data.ownerId == userId
+        && data.ownerId == request.auth.uid
+        && data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 60
+        && data.group in ['science', 'humanities', 'business']
+        && (data.xp is int || data.xp is float) && data.xp >= 0 && data.xp <= 5000000
+        && (data.level is int || data.level is float) && data.level >= 1 && data.level <= 500
+        && (data.streak is int || data.streak is float) && data.streak >= 0 && data.streak <= 5000
+        && (data.weeklyMinutes is int || data.weeklyMinutes is float) && data.weeklyMinutes >= 0 && data.weeklyMinutes <= 10080
+        && data.isPublic is bool
+        && isOptString(data, 'updatedAt', 40);
+    }
+
+    // Private User Profile (PII isolated strictly to owner)
+    match /users/{userId} {
+      allow get: if isOwner(userId) && isValidId(userId);
+      allow list: if false;
+      allow create: if isVerified() && isOwner(userId) && isValidId(userId) && isValidUserProfile(incoming(), userId);
+      allow update: if isVerified() && isOwner(userId) && isValidId(userId) && isValidUserProfile(incoming(), userId)
+        && incoming().ownerId == resource.data.ownerId;
+      allow delete: if isOwner(userId) && isValidId(userId);
+
+      // Owner-isolated subcollections
+      match /subjects/{subjectId} {
+        allow get: if isOwner(userId) && isValidId(subjectId);
+        allow list: if isOwner(userId) && resource.data.ownerId == request.auth.uid;
+        allow create: if isVerified() && isOwner(userId) && isValidId(subjectId) && isValidSubject(incoming(), userId);
+        allow update: if isVerified() && isOwner(userId) && isValidId(subjectId) && isValidSubject(incoming(), userId)
+          && incoming().ownerId == resource.data.ownerId;
+        allow delete: if isOwner(userId) && isValidId(subjectId);
+      }
+
+      match /chapters/{chapterId} {
+        allow get: if isOwner(userId) && isValidId(chapterId);
+        allow list: if isOwner(userId) && resource.data.ownerId == request.auth.uid;
+        allow create: if isVerified() && isOwner(userId) && isValidId(chapterId) && isValidChapter(incoming(), userId);
+        allow update: if isVerified() && isOwner(userId) && isValidId(chapterId) && isValidChapter(incoming(), userId)
+          && incoming().ownerId == resource.data.ownerId;
+        allow delete: if isOwner(userId) && isValidId(chapterId);
+      }
+
+      match /tasks/{taskId} {
+        allow get: if isOwner(userId) && isValidId(taskId);
+        allow list: if isOwner(userId) && resource.data.ownerId == request.auth.uid;
+        allow create: if isVerified() && isOwner(userId) && isValidId(taskId) && isValidTask(incoming(), userId);
+        allow update: if isVerified() && isOwner(userId) && isValidId(taskId) && isValidTask(incoming(), userId)
+          && incoming().ownerId == resource.data.ownerId;
+        allow delete: if isOwner(userId) && isValidId(taskId);
+      }
+
+      match /routine/{slotId} {
+        allow get: if isOwner(userId) && isValidId(slotId);
+        allow list: if isOwner(userId) && resource.data.ownerId == request.auth.uid;
+        allow create: if isVerified() && isOwner(userId) && isValidId(slotId) && isValidRoutineSlot(incoming(), userId);
+        allow update: if isVerified() && isOwner(userId) && isValidId(slotId) && isValidRoutineSlot(incoming(), userId)
+          && incoming().ownerId == resource.data.ownerId;
+        allow delete: if isOwner(userId) && isValidId(slotId);
+      }
+
+      match /sessions/{sessionId} {
+        allow get: if isOwner(userId) && isValidId(sessionId);
+        allow list: if isOwner(userId) && resource.data.ownerId == request.auth.uid;
+        allow create: if isVerified() && isOwner(userId) && isValidId(sessionId) && isValidStudySession(incoming(), userId);
+        allow update: if false;
+        allow delete: if isOwner(userId) && isValidId(sessionId);
+      }
+
+      match /exams/{examId} {
+        allow get: if isOwner(userId) && isValidId(examId);
+        allow list: if isOwner(userId) && resource.data.ownerId == request.auth.uid;
+        allow create: if isVerified() && isOwner(userId) && isValidId(examId) && isValidExamRecord(incoming(), userId);
+        allow update: if isVerified() && isOwner(userId) && isValidId(examId) && isValidExamRecord(incoming(), userId)
+          && incoming().ownerId == resource.data.ownerId;
+        allow delete: if isOwner(userId) && isValidId(examId);
+      }
+
+      match /notes/{noteId} {
+        allow get: if isOwner(userId) && isValidId(noteId);
+        allow list: if isOwner(userId) && resource.data.ownerId == request.auth.uid;
+        allow create: if isVerified() && isOwner(userId) && isValidId(noteId) && isValidStudyNote(incoming(), userId);
+        allow update: if isVerified() && isOwner(userId) && isValidId(noteId) && isValidStudyNote(incoming(), userId)
+          && incoming().ownerId == resource.data.ownerId;
+        allow delete: if isOwner(userId) && isValidId(noteId);
+      }
+    }
+
+    // Opt-in public leaderboard (NO email or PII allowed in schema)
+    match /leaderboard/{userId} {
+      allow get: if isSignedIn() && isValidId(userId) && (resource.data.isPublic == true || isOwner(userId));
+      allow list: if isSignedIn() && resource.data.isPublic == true;
+      allow create: if isVerified() && isOwner(userId) && isValidId(userId) && isValidLeaderboardEntry(incoming(), userId);
+      allow update: if isVerified() && isOwner(userId) && isValidId(userId) && isValidLeaderboardEntry(incoming(), userId)
+        && incoming().ownerId == resource.data.ownerId;
+      allow delete: if isOwner(userId) && isValidId(userId);
+    }
+  }
+}

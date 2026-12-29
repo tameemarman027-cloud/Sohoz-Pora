@@ -1,0 +1,6 @@
+{
+  "name": "SSC Study OS",
+  "description": "A modern, colorful Bengali & English SSC 2027 student productivity OS featuring a drift-free Pomodoro timer, subject & chapter progress tracking, drag-and-drop routine planner, tasks, exams, analytics, gamification, and secure Google cloud sync.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
