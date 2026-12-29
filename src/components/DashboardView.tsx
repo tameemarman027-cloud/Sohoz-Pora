@@ -25,6 +25,7 @@ import {
   Trophy,
   Zap,
 } from 'lucide-react';
+import heroStudyBanner from '../assets/images/hero_study_banner_1798525217277.jpg';
 import { MOTIVATIONAL_QUOTES } from '../data/sscDefaults';
 import { useStudy } from '../context/StudyContext';
 import { tx } from '../i18n/translations';
@@ -239,7 +240,7 @@ export const DashboardView: React.FC = () => {
 
             <div className="hidden lg:block lg:col-span-5 relative overflow-hidden bg-gradient-to-br from-teal-50 to-blue-50 dark:from-slate-800 dark:to-slate-900">
               <img
-                src="/src/assets/images/hero_study_banner_1798525217277.jpg"
+                src={heroStudyBanner}
                 alt={tx(lang, 'পড়ার টেবিল ও নোটবুকের রঙিন ইলাস্ট্রেশন', 'Illustrated colorful student study desk')}
                 referrerPolicy="no-referrer"
                 className="w-full h-full object-cover object-center"

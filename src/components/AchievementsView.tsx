@@ -15,6 +15,7 @@ import {
   Users,
   Zap,
 } from 'lucide-react';
+import achievementTrophy from '../assets/images/achievement_trophy_emblem_1798525217593.jpg';
 import { useStudy } from '../context/StudyContext';
 import { fetchLeaderboard } from '../firebase/sync';
 import { GROUP_LABELS, tx } from '../i18n/translations';
@@ -99,7 +100,7 @@ export const AchievementsView: React.FC = () => {
       <div className="rounded-3xl border border-slate-200/80 dark:border-slate-800 bg-white dark:bg-[#131C31] p-6 sm:p-8 flex flex-col sm:flex-row items-center gap-6 hero-mesh">
         <div className="h-28 w-28 sm:h-32 sm:w-32 rounded-3xl overflow-hidden border border-amber-200/70 dark:border-amber-500/30 bg-white shrink-0 shadow-sm">
           <img
-            src="/src/assets/images/achievement_trophy_emblem_1798525217593.jpg"
+            src={achievementTrophy}
             alt={tx(lang, 'অর্জন ট্রফি ব্যাজ', 'Achievement trophy emblem')}
             referrerPolicy="no-referrer"
             className="h-full w-full object-cover"
